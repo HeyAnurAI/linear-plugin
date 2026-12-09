@@ -7,7 +7,11 @@
  * server on 127.0.0.1.
  */
 import { createHash, randomBytes } from "node:crypto";
-import type { TrackerIssue, TrackerStatus } from "../../../packages/core/src/index.ts";
+import type {
+  TrackerIssue,
+  TrackerPriority,
+  TrackerStatus,
+} from "../../../packages/core/src/index.ts";
 
 export const AUTHORIZE_URL = "https://linear.app/oauth/authorize";
 export const TOKEN_URL = "https://api.linear.app/oauth/token";
@@ -101,7 +105,8 @@ export function stateFor(status: TrackerStatus, states: readonly TeamState[]): s
   return hit?.id ?? null;
 }
 
-export const ISSUE_FIELDS = "identifier url title updatedAt state { name type } assignee { name }";
+export const ISSUE_FIELDS =
+  "identifier url title updatedAt priority dueDate state { name type } assignee { name displayName email } parent { identifier }";
 
 /** An issue as Linear answers it, for `ISSUE_FIELDS`. */
 export type RawIssue = {
@@ -110,8 +115,27 @@ export type RawIssue = {
   title: string;
   updatedAt: string;
   state: { name: string; type: string };
-  assignee: { name: string } | null;
+  assignee: { name: string; displayName?: string; email?: string | null } | null;
+  /** 0 none, 1 urgent, 2 high, 3 medium, 4 low. */
+  priority?: number;
+  dueDate?: string | null;
+  parent?: { identifier: string } | null;
 };
+
+const PRIORITY_OF: Record<number, TrackerPriority | null> = {
+  0: null,
+  1: "urgent",
+  2: "high",
+  3: "medium",
+  4: "low",
+};
+/** Linear's number for a priority; 0 clears it. */
+export const priorityNumber = (p: TrackerPriority | null): number =>
+  p === "urgent" ? 1 : p === "high" ? 2 : p === "medium" ? 3 : p === "low" ? 4 : 0;
+
+/** Linear's name for someone is their email until they set one: then their display name. */
+export const personName = (u: { name: string; displayName?: string }): string =>
+  (u.name.includes("@") && u.displayName ? u.displayName : u.name).trim();
 
 /** Linear's issue as the map shows it: its card and the status its heading follows. */
 export function issueFrom(x: RawIssue): TrackerIssue {
@@ -121,8 +145,12 @@ export function issueFrom(x: RawIssue): TrackerIssue {
     title: x.title,
     state: x.state.name,
     status: statusFromState(x.state),
-    assignee: x.assignee?.name ?? null,
+    assignee: x.assignee ? personName(x.assignee) : null,
     updatedAt: x.updatedAt,
+    owner: x.assignee ? { name: personName(x.assignee), email: x.assignee.email ?? null } : null,
+    priority: PRIORITY_OF[x.priority ?? 0] ?? null,
+    due: x.dueDate ?? null,
+    parent: x.parent?.identifier ?? null,
   };
 }
 
@@ -138,21 +166,36 @@ export function refusal(body: unknown): string | null {
   return typeof said === "string" && said ? said : "Linear refused the request.";
 }
 
-/** One request for several issues by number, each under its own alias. */
-export function issuesQuery(ids: readonly string[]): string {
-  const parts = ids.map(
-    (id, i) => `i${String(i)}: issue(id: ${JSON.stringify(id)}) { ${ISSUE_FIELDS} }`,
-  );
-  return `query { ${parts.join(" ")} }`;
+/**
+ * One request for several issues by number: a filter on team key and number,
+ * so an issue that was deleted or can't be seen is left out of the answer.
+ * Linear's `issue(id:)` can't be null, so one missing issue there threw the
+ * whole answer away and every heading stopped following its issue.
+ */
+export function issuesQuery(ids: readonly string[]): {
+  query: string;
+  variables: { filter: unknown; first: number };
+} {
+  const or = ids.flatMap((id) => {
+    const m = /^([A-Z0-9]+)-(\d+)$/.exec(id);
+    return m ? [{ team: { key: { eq: m[1] } }, number: { eq: Number(m[2]) } }] : [];
+  });
+  return {
+    query: `query($filter: IssueFilter, $first: Int) { issues(filter: $filter, first: $first) { nodes { ${ISSUE_FIELDS} } } }`,
+    variables: { filter: { or }, first: Math.max(or.length, 1) },
+  };
 }
 
 /** The issues Linear answered, by number; a number missing from the answer was deleted or can't be seen. */
 export function issuesFrom(ids: readonly string[], data: unknown): Map<string, TrackerIssue> {
   const out = new Map<string, TrackerIssue>();
-  const d = (data ?? {}) as Record<string, unknown>;
-  ids.forEach((id, i) => {
-    const x = d[`i${String(i)}`] as RawIssue | null | undefined;
+  const nodes = ((data as { issues?: { nodes?: RawIssue[] } } | null)?.issues?.nodes ?? []).filter(
+    Boolean,
+  );
+  const byId = new Map(nodes.map((x) => [x.identifier, x]));
+  for (const id of ids) {
+    const x = byId.get(id);
     if (x) out.set(id, issueFrom(x));
-  });
+  }
   return out;
 }
