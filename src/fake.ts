@@ -81,5 +81,34 @@ export function fakeLinear(seed = ""): TaskTracker {
       issues.set(id, { ...was, status, state: STATE[status] });
       return Promise.resolve();
     },
+    update: (id, patch) => {
+      const was = issues.get(id);
+      if (!was) return Promise.reject(new Error(`${id} isn't in Linear any more.`));
+      if (patch.status === "blocked" && id.startsWith("NOB-"))
+        return Promise.reject(new Error("This issue's team has no Blocked state in Linear."));
+      issues.set(id, {
+        ...was,
+        ...(patch.status ? { status: patch.status, state: STATE[patch.status] } : {}),
+        ...(patch.title ? { title: patch.title } : {}),
+        ...(patch.owner !== undefined
+          ? { owner: patch.owner, assignee: patch.owner?.name ?? null }
+          : {}),
+        ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+        ...(patch.due !== undefined ? { due: patch.due } : {}),
+        ...(patch.parent !== undefined ? { parent: patch.parent } : {}),
+      });
+      return Promise.resolve();
+    },
+    search: (query) =>
+      Promise.resolve(
+        [...issues.values()].filter(
+          (x) => x.id.includes(query) || x.title.toLowerCase().includes(query.toLowerCase()),
+        ),
+      ),
+    members: () =>
+      Promise.resolve([
+        { name: "Alex Check", email: "alex@check.test" },
+        { name: "Sam Check", email: "sam@check.test" },
+      ]),
   };
 }
