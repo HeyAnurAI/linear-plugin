@@ -6,7 +6,6 @@
  * no client secret ships in the app; the browser comes back to a one-shot
  * server on 127.0.0.1.
  */
-import { createHash, randomBytes } from "node:crypto";
 import type {
   TrackerIssue,
   TrackerPriority,
@@ -27,18 +26,35 @@ export const REDIRECT_URI = `http://127.0.0.1:${String(CALLBACK_PORT)}/linear/ca
  */
 export const SCOPES = "read,issues:create";
 
-const base64url = (b: Buffer) => b.toString("base64url");
+const base64url = (b: Uint8Array) =>
+  btoa(String.fromCharCode(...b))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+/** Random bytes as base64url, from the Web Crypto both the Mac and the browser have. */
+export const randomToken = (bytes: number) =>
+  base64url(globalThis.crypto.getRandomValues(new Uint8Array(bytes)));
 
 /** A PKCE pair: the verifier stays here, the challenge goes in the sign-in address. */
-export function pkce(): { verifier: string; challenge: string } {
-  const verifier = base64url(randomBytes(32));
-  return { verifier, challenge: base64url(createHash("sha256").update(verifier).digest()) };
+export async function pkce(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = randomToken(32);
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  return { verifier, challenge: base64url(new Uint8Array(digest)) };
 }
 
-export function authorizeUrl(clientId: string, challenge: string, state: string): string {
+export function authorizeUrl(
+  clientId: string,
+  challenge: string,
+  state: string,
+  redirect = REDIRECT_URI,
+): string {
   const q = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: redirect,
     response_type: "code",
     scope: SCOPES,
     state,
