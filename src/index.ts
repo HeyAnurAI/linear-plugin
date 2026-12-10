@@ -370,7 +370,7 @@ export function linear(
    * listens (ctx.subscribe): Anur then reads the folder's issues again. Until this Mac is
    * connected, it asks for the workspace again every minute.
    */
-  const watch = (changed: () => void): (() => void) => {
+  const watch = (changed: (issue?: string) => void): (() => void) => {
     const listen = host.subscribe;
     if (!listen) return () => undefined;
     let stop: () => void = () => undefined;
@@ -379,7 +379,11 @@ export function linear(
     const start = () => {
       void workspace().then(
         (org) => {
-          if (!gone) stop = listen(`/linear/${org}/*`, changed);
+          if (!gone)
+            stop = listen(`/linear/${org}/*`, (notice) => {
+              const issue = (notice as { ids?: { issue?: unknown } } | null)?.ids?.issue;
+              changed(typeof issue === "string" ? issue : undefined);
+            });
         },
         () => {
           if (!gone) retry = setTimeout(start, WATCH_RETRY_MS);

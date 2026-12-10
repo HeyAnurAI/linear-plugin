@@ -2,7 +2,7 @@
   "id": "linear",
   "name": "Linear",
   "what": "Link a box to a Linear issue: Create Linear issue in its menu, or ⌘L, puts the issue's number after its name, and the heading's status follows Linear's.",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "apiVersion": 2,
   "kind": "standard",
   "tracker": { "name": "Linear", "icon": "linear", "place": "team" }
