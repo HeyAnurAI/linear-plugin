@@ -59,7 +59,10 @@ const STATUS_NAME: Record<TrackerStatus, string> = {
 };
 
 /** What the plugin needs of Anur, so a test can stand in for it. */
-export type LinearHost = Pick<PluginContext, "secret" | "openExternal">;
+export type LinearHost = Pick<PluginContext, "secret" | "openExternal" | "subscribe">;
+
+/** How often a listener not yet connected to Linear asks again for its workspace. */
+const WATCH_RETRY_MS = 60_000;
 
 /**
  * One sign-in and one refresh at a time for the Mac, whichever folder asked:
@@ -354,6 +357,43 @@ export function linear(
     return d.issues.nodes.map(issueFrom);
   };
 
+  /** The connected person's Linear workspace: the channel Anur's backend says its changes on. */
+  const workspace = async (): Promise<string> => {
+    const d = await gql<{ viewer: { organization: { id: string } } }>(
+      "query { viewer { organization { id } } }",
+    );
+    return d.viewer.organization.id;
+  };
+
+  /**
+   * Hears a webhook's word that an issue in the workspace changed, live, where the app
+   * listens (ctx.subscribe): Anur then reads the folder's issues again. Until this Mac is
+   * connected, it asks for the workspace again every minute.
+   */
+  const watch = (changed: () => void): (() => void) => {
+    const listen = host.subscribe;
+    if (!listen) return () => undefined;
+    let stop: () => void = () => undefined;
+    let gone = false;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    const start = () => {
+      void workspace().then(
+        (org) => {
+          if (!gone) stop = listen(`/linear/${org}/*`, changed);
+        },
+        () => {
+          if (!gone) retry = setTimeout(start, WATCH_RETRY_MS);
+        },
+      );
+    };
+    start();
+    return () => {
+      gone = true;
+      if (retry) clearTimeout(retry);
+      stop();
+    };
+  };
+
   return {
     owns: (url) => url.startsWith("https://linear.app/"),
     state,
@@ -365,6 +405,7 @@ export function linear(
     update,
     search,
     members,
+    ...(host.subscribe ? { watch } : {}),
   };
 }
 
