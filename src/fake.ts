@@ -51,14 +51,14 @@ export function fakeLinear(seed = ""): TaskTracker {
     state: () => Promise.resolve(state),
     connect: () => Promise.resolve(state),
     disconnect: () => Promise.resolve(),
-    create: (title) => {
+    create: (title, _place, more) => {
       const id = `CHK-${String(next++)}`;
       const issue: TrackerIssue = {
         id,
         url: urlOf(id),
         title,
         state: "Todo",
-        status: "pending",
+        status: more?.status ?? "pending",
         assignee: null,
         updatedAt: new Date().toISOString(),
       };

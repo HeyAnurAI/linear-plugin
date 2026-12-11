@@ -191,6 +191,15 @@ export function linear(host: LinearHost, signIn: SignIn, clientId = CLIENT_ID): 
   const create = async (title: string, team: string, more?: TrackerNew): Promise<TrackerIssue> => {
     const input: Record<string, unknown> = { title, teamId: team };
     if (more?.description) input.description = more.description;
+    // To do is left to the team's own default (Triage, Backlog or Todo); anything else starts there.
+    if (more?.status && more.status !== "pending") {
+      const t = await gql<{ team: { states: { nodes: TeamState[] } } | null }>(
+        "query($id: String!) { team(id: $id) { states { nodes { id name type position } } } }",
+        { id: team },
+      );
+      const stateId = stateFor(more.status, t.team?.states.nodes ?? []);
+      if (stateId) input.stateId = stateId;
+    }
     const d = await gql<{ issueCreate: { issue: RawIssue | null } }>(
       `mutation($input: IssueCreateInput!) { issueCreate(input: $input) { issue { ${ISSUE_FIELDS} } } }`,
       { input },
