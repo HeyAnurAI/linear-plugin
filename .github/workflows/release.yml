@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
 concurrency: release
+env:
+  # Empty until the org secret is set: then the feed notice is skipped.
+  FEED_APP_KEY: ${{ secrets.FEED_APP_PRIVATE_KEY }}
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -29,15 +32,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # Tells Anur's feed at once, through the org's plugin-feed app, so its "Ship …"
       # PR opens now; without the app set up, the feed's half-hourly check finds it.
+      # A failed notice never fails the release.
       - id: feed
-        if: ${{ vars.FEED_APP_CLIENT_ID != '' }}
+        if: ${{ vars.FEED_APP_CLIENT_ID != '' && env.FEED_APP_KEY != '' }}
+        continue-on-error: true
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.FEED_APP_CLIENT_ID }}
-          private-key: ${{ secrets.FEED_APP_PRIVATE_KEY }}
+          private-key: ${{ env.FEED_APP_KEY }}
           owner: HeyAnurAI
           repositories: plugin-feed
       - if: ${{ steps.feed.outputs.token }}
+        continue-on-error: true
         run: gh workflow run bump.yml -R HeyAnurAI/plugin-feed
         env:
           GH_TOKEN: ${{ steps.feed.outputs.token }}
