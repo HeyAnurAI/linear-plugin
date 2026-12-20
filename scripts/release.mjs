@@ -1,8 +1,8 @@
 /**
  * Releases this plugin: tests, then one ES module built from src/index.ts,
  * then a GitHub release `v<version>` with it and manifest.json. Anur's feed
- * picks a release up by the version it names (plugins/external.json in
- * HeyAnurAI/Anur), checks it, and signs it.
+ * picks a release up by the version it names (plugins.json in
+ * HeyAnurAI/plugin-feed), checks it, and signs it.
  *
  *   pnpm release          needs a clean, pushed main and a version not yet released
  *   pnpm build            dist/<id>-<version>.mjs only
@@ -40,4 +40,4 @@ execFileSync(
   ["release", "create", tag, file, "manifest.json", "--title", `${manifest.name} ${manifest.version}`, "--notes", ""],
   { cwd: root, stdio: "inherit" },
 );
-console.log(`✓ Released ${manifest.id} ${manifest.version}: name it in Anur's plugins/external.json.`);
+console.log(`✓ Released ${manifest.id} ${manifest.version}: name it in HeyAnurAI/plugin-feed's plugins.json.`);

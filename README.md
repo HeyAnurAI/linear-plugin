@@ -7,5 +7,5 @@ Built against `@anur/plugin-api` (HeyAnurAI/plugin-api); Anur installs it from i
 - `pnpm test`: typecheck and tests
 - `pnpm release`: tests, builds `dist/<id>-<version>.mjs`, and makes the GitHub release `v<version>` from a clean, pushed main
 
-To ship a release, name its version in Anur's `plugins/external.json`; Anur's next release signs and publishes it.
+To ship a release, name its version in HeyAnurAI/plugin-feed's `plugins.json` and run `pnpm release` there.
 A change needs a new `version` in `manifest.json`: the feed keeps each version's file for good.
