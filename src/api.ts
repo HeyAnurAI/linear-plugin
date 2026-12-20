@@ -6,11 +6,7 @@
  * no client secret ships in the app; the browser comes back to a one-shot
  * server on 127.0.0.1.
  */
-import type {
-  TrackerIssue,
-  TrackerPriority,
-  TrackerStatus,
-} from "@anur/plugin-api";
+import type { TrackerIssue, TrackerPriority, TrackerStatus } from "@anur/plugin-api";
 
 export const AUTHORIZE_URL = "https://linear.app/oauth/authorize";
 export const TOKEN_URL = "https://api.linear.app/oauth/token";

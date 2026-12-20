@@ -6,11 +6,7 @@
  * in the folder.
  */
 import { createServer, type Server } from "node:http";
-import type {
-  PluginContext,
-  PluginInstance,
-  TaskTracker,
-} from "@anur/plugin-api";
+import type { PluginContext, PluginInstance, TaskTracker } from "@anur/plugin-api";
 import { CALLBACK_PORT, REDIRECT_URI } from "./api.ts";
 import { fakeLinear } from "./fake.ts";
 import { CLIENT_ID, linear as tracker, type LinearHost, type SignIn } from "./tracker.ts";

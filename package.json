@@ -4,15 +4,15 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "scripts": {
-    "build": "node scripts/release.mjs",
-    "release": "node scripts/release.mjs release",
+    "build": "anur-plugin build",
+    "release": "anur-plugin release",
     "typecheck": "tsc",
     "test": "tsc && vitest run"
   },
   "devDependencies": {
-    "@anur/plugin-api": "github:HeyAnurAI/plugin-api#v5.0.0",
+    "@anur/plugin-api": "github:HeyAnurAI/plugin-api#v6.2.0",
+    "@anur/plugin-tools": "github:HeyAnurAI/plugin-tools#v1.0.0",
     "@types/node": "26.6.12",
-    "rolldown": "1.5.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
