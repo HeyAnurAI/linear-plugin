@@ -5,12 +5,7 @@
  * issues Linear already has, as JSON by number, each with the status it has
  * there: `{"CHK-7":"done"}`.
  */
-import type {
-  TaskTracker,
-  TrackerIssue,
-  TrackerState,
-  TrackerStatus,
-} from "@anur/plugin-api";
+import type { TaskTracker, TrackerIssue, TrackerState, TrackerStatus } from "@anur/plugin-api";
 
 const STATE: Record<TrackerStatus, string> = {
   pending: "Todo",
