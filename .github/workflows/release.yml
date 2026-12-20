@@ -27,3 +27,17 @@ jobs:
       - run: pnpm exec anur-plugin release --ci
         env:
           GH_TOKEN: ${{ github.token }}
+      # Tells Anur's feed at once, through the org's plugin-feed app, so its "Ship …"
+      # PR opens now; without the app set up, the feed's half-hourly check finds it.
+      - id: feed
+        if: ${{ vars.FEED_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FEED_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FEED_APP_PRIVATE_KEY }}
+          owner: HeyAnurAI
+          repositories: plugin-feed
+      - if: ${{ steps.feed.outputs.token }}
+        run: gh workflow run bump.yml -R HeyAnurAI/plugin-feed
+        env:
+          GH_TOKEN: ${{ steps.feed.outputs.token }}
