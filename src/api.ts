@@ -10,7 +10,7 @@ import type {
   TrackerIssue,
   TrackerPriority,
   TrackerStatus,
-} from "../../../packages/core/src/index.ts";
+} from "@anur/plugin-api";
 
 export const AUTHORIZE_URL = "https://linear.app/oauth/authorize";
 export const TOKEN_URL = "https://api.linear.app/oauth/token";

@@ -10,7 +10,7 @@ import type {
   TrackerIssue,
   TrackerState,
   TrackerStatus,
-} from "../../../packages/core/src/index.ts";
+} from "@anur/plugin-api";
 
 const STATE: Record<TrackerStatus, string> = {
   pending: "Todo",

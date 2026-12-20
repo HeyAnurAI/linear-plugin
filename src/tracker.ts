@@ -12,7 +12,7 @@ import type {
   TrackerPerson,
   TrackerState,
   TrackerStatus,
-} from "../../../packages/core/src/index.ts";
+} from "@anur/plugin-api";
 import {
   GRAPHQL_URL,
   ISSUE_FIELDS,
