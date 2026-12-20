@@ -1,0 +1,27 @@
+# On a merge to main: tests, builds and makes the GitHub release v<version>, when
+# manifest.json names a version not yet out. A release reaches nobody by itself:
+# HeyAnurAI/plugin-feed names the version, then signs and publishes it.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec anur-plugin release --ci
+        env:
+          GH_TOKEN: ${{ github.token }}
